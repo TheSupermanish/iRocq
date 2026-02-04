@@ -1,0 +1,10 @@
+{
+  "risk_tier": "A",
+  "amount_bracket": "10k-50k",
+  "maturity_bucket": "30d",
+  "score": {
+    "amount_risk": "low",
+    "maturity_risk": "low"
+  },
+  "timestamp": "2026-02-04T05:34:45.333049+00:00"
+}

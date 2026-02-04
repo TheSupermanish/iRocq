@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #6366f1;
+  --color-primary-dark: #4f46e5;
+  --color-accent: #22d3ee;
+  --color-surface: #0f1117;
+  --color-surface-raised: #1a1d2e;
+  --color-surface-overlay: #242838;
+  --color-border: #2e3348;
+  --color-text: #e2e8f0;
+  --color-text-muted: #94a3b8;
+  --color-risk-a: #22c55e;
+  --color-risk-b: #f59e0b;
+  --color-risk-c: #ef4444;
+}
+
+body {
+  @apply bg-surface text-text;
+}
+
+button,
+a {
+  @apply cursor-pointer;
+}
+
+button.primary,
+a.primary {
+  @apply rounded-lg inline-flex items-center justify-center gap-1.5 text-sm font-semibold whitespace-nowrap transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 bg-primary text-white hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/20 h-11 min-w-24 px-6 py-3;
+}
+
+button.secondary,
+a.secondary {
+  @apply rounded-lg inline-flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 border border-border bg-surface-raised text-text hover:bg-surface-overlay h-11 min-w-24 px-6 py-3;
+}
+
+button.ghost,
+a.ghost {
+  @apply rounded-lg inline-flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 text-text-muted hover:text-text hover:bg-surface-overlay h-9 px-4 py-2;
+}
+
+input,
+textarea {
+  @apply placeholder:text-text-muted/50 border-border flex h-10 w-full min-w-0 rounded-lg border bg-surface-raised px-3 py-2 text-sm text-text shadow-xs transition-all outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50;
+  @apply focus-visible:border-primary focus-visible:ring-primary/20 focus-visible:ring-[3px];
+}
+
+select,
+.chain-selector {
+  @apply border-border pr-8 flex h-10 min-w-0 rounded-lg border bg-surface-raised px-3 py-2 text-sm text-text shadow-xs transition-all outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50;
+  @apply focus-visible:border-primary focus-visible:ring-primary/20 focus-visible:ring-[3px];
+  @apply cursor-pointer appearance-none bg-no-repeat;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 0.5rem center;
+  background-size: 1.5em 1.5em;
+}
+
+.card {
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+}
+
+.card-hover {
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  transition: all 0.2s;
+}
+
+.card-hover:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--color-primary) 5%, transparent);
+}

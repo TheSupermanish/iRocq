@@ -1,0 +1,7 @@
+{
+  "projectName": "rocq-invoice-scorer",
+  "defaultChain": "bellecour",
+  "template": "Python3.13",
+  "dockerhubUsername": "0xbeyond",
+  "appSecret": null
+}
