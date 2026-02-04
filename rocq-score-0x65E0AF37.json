@@ -1,0 +1,11 @@
+{
+  "risk_tier": "A",
+  "amount_bracket": "10k-50k",
+  "maturity_bucket": "30d",
+  "score": {
+    "amount_risk": "low",
+    "maturity_risk": "low"
+  },
+  "timestamp": "2026-02-04T14:56:32.794562+00:00",
+  "protectedData": "0x65E0AF37b2bfb6697781C768b37CefB5658bFc0E"
+}
