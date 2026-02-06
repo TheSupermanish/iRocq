@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iRocq — Confidential Invoice Factoring</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --text: #e8e8f0;
+    --muted: #8888a0;
+    --primary: #7c5cfc;
+    --primary-light: #a78bfa;
+    --accent: #e44aff;
+    --gradient: linear-gradient(135deg, #7c5cfc, #e44aff);
+    --gradient-subtle: linear-gradient(135deg, rgba(124,92,252,0.15), rgba(228,74,255,0.15));
+    --green: #34d399;
+    --red: #f87171;
+    --blue: #60a5fa;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Slide container */
+  .deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .slide.exit-right {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+
+  .slide.exit-left {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  .slide.enter-left {
+    transform: translateX(-60px);
+  }
+
+  /* Background effects */
+  .bg-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  .bg-glow-1 {
+    width: 600px; height: 600px;
+    background: var(--primary);
+    top: -200px; right: -100px;
+  }
+
+  .bg-glow-2 {
+    width: 500px; height: 500px;
+    background: var(--accent);
+    bottom: -200px; left: -100px;
+  }
+
+  .bg-glow-3 {
+    width: 400px; height: 400px;
+    background: var(--blue);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0.1;
+  }
+
+  /* Grid background */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,92,252,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,92,252,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  /* Wave SVG background */
+  .bg-wave {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 300px;
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
+  /* Typography */
+  h1 {
+    font-size: 4.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  h2 {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .gradient-text {
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 1.35rem;
+    color: var(--muted);
+    font-weight: 400;
+    line-height: 1.6;
+    max-width: 700px;
+  }
+
+  .label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--primary-light);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--gradient);
+    opacity: 0.5;
+  }
+
+  .card-grid {
+    display: grid;
+    gap: 20px;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  .card-grid-2 { grid-template-columns: 1fr 1fr; }
+  .card-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .card-grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  /* Flow diagram */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  .flow-step {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 16px;
+    text-align: center;
+    position: relative;
+  }
+
+  .flow-step .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin: 0 auto 12px;
+  }
+
+  .flow-step h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .flow-step p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .flow-arrow {
+    font-size: 1.2rem;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  /* Tags / badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid;
+  }
+
+  .badge-primary {
+    background: rgba(124,92,252,0.1);
+    border-color: rgba(124,92,252,0.3);
+    color: var(--primary-light);
+  }
+
+  .badge-green {
+    background: rgba(52,211,153,0.1);
+    border-color: rgba(52,211,153,0.3);
+    color: var(--green);
+  }
+
+  .badge-accent {
+    background: rgba(228,74,255,0.1);
+    border-color: rgba(228,74,255,0.3);
+    color: var(--accent);
+  }
+
+  /* Stat blocks */
+  .stat {
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 2.8rem;
+    font-weight: 800;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .stat-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Comparison table */
+  .compare-table {
+    width: 100%;
+    max-width: 900px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.9rem;
+  }
+
+  .compare-table th {
+    text-align: left;
+    padding: 14px 20px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .compare-table td {
+    padding: 14px 20px;
+    border-bottom: 1px solid rgba(30,30,46,0.5);
+  }
+
+  .compare-table .check { color: var(--green); font-weight: 600; }
+  .compare-table .cross { color: var(--red); font-weight: 600; }
+  .compare-table .highlight-row { background: rgba(124,92,252,0.05); }
+
+  /* Progress / Navigation */
+  .nav {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 100;
+    background: rgba(18,18,26,0.8);
+    backdrop-filter: blur(20px);
+    padding: 10px 20px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+  }
+
+  .nav-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .nav-dot.active {
+    background: var(--primary);
+    width: 24px;
+    border-radius: 4px;
+  }
+
+  .slide-counter {
+    position: fixed;
+    top: 30px;
+    right: 40px;
+    z-index: 100;
+    background: var(--gradient);
+    padding: 8px 20px;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* Logo */
+  .logo {
+    position: fixed;
+    top: 30px;
+    left: 40px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--gradient);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+
+  /* Escrow diagram */
+  .escrow-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 800px;
+  }
+
+  .escrow-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.85rem;
+  }
+
+  .escrow-row .action {
+    font-weight: 700;
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .escrow-row .arrow {
+    color: var(--primary);
+    font-family: monospace;
+    flex-shrink: 0;
+  }
+
+  .escrow-row .desc {
+    color: var(--muted);
+    flex: 1;
+  }
+
+  /* Privacy layers */
+  .layer {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+
+  .layer-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.3rem;
+  }
+
+  .layer h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .layer p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Visible vs Hidden */
+  .privacy-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    width: 100%;
+    max-width: 800px;
+  }
+
+  .privacy-col {
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid;
+  }
+
+  .privacy-col.visible {
+    background: rgba(52,211,153,0.05);
+    border-color: rgba(52,211,153,0.2);
+  }
+
+  .privacy-col.hidden {
+    background: rgba(248,113,113,0.05);
+    border-color: rgba(248,113,113,0.2);
+  }
+
+  .privacy-col h4 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .privacy-col.visible h4 { color: var(--green); }
+  .privacy-col.hidden h4 { color: var(--red); }
+
+  .privacy-col li {
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding: 4px 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .privacy-col li::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .privacy-col.visible li::before { background: var(--green); }
+  .privacy-col.hidden li::before { background: var(--red); }
+
+  /* Tech stack */
+  .tech-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  .tech-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  /* Centered content helper */
+  .content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+    width: 100%;
+  }
+
+  .content-left {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .content-wide {
+    max-width: 1100px;
+  }
+
+  /* Animate in children */
+  .slide.active .fade-up {
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .slide.active .fade-up-1 { animation-delay: 0.1s; }
+  .slide.active .fade-up-2 { animation-delay: 0.2s; }
+  .slide.active .fade-up-3 { animation-delay: 0.3s; }
+  .slide.active .fade-up-4 { animation-delay: 0.4s; }
+  .slide.active .fade-up-5 { animation-delay: 0.5s; }
+
+  .fade-up {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Slide-specific */
+  .title-huge {
+    font-size: 5.5rem;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .divider {
+    width: 60px;
+    height: 3px;
+    background: var(--gradient);
+    border-radius: 2px;
+  }
+
+  /* Two-column layout */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    width: 100%;
+    max-width: 1100px;
+    align-items: start;
+  }
+
+  .two-col-left {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    text-align: left;
+  }
+
+  /* Problem bullets */
+  .problem-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px;
+    background: rgba(248,113,113,0.04);
+    border: 1px solid rgba(248,113,113,0.1);
+    border-radius: 12px;
+  }
+
+  .problem-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(248,113,113,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--red);
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .problem-item h4 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .problem-item p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* Solution items */
+  .solution-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px;
+    background: rgba(52,211,153,0.04);
+    border: 1px solid rgba(52,211,153,0.1);
+    border-radius: 12px;
+  }
+
+  .solution-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(52,211,153,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--green);
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .solution-item h4 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .solution-item p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* Keyboard hint */
+  .key-hint {
+    position: fixed;
+    bottom: 30px;
+    right: 40px;
+    z-index: 100;
+    font-size: 0.7rem;
+    color: var(--muted);
+    opacity: 0.5;
+  }
+
+  .key-hint kbd {
+    padding: 2px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<!-- Logo -->
+<div class="logo">
+  <img src="public/rocq-logo.png" alt="iRocq" style="height:36px; width:auto; border-radius:8px;">
+  <span>iRocq</span>
+</div>
+
+<!-- Slide counter -->
+<div class="slide-counter" id="counter">01 / 11</div>
+
+<!-- Navigation dots -->
+<div class="nav" id="nav"></div>
+
+<!-- Keyboard hint -->
+<div class="key-hint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or click to navigate</div>
+
+<div class="deck" id="deck">
+
+  <!-- ============ SLIDE 1: TITLE ============ -->
+  <div class="slide active" data-slide="0">
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Hack4Privacy &middot; iExec x 50Partners</p>
+      <img src="public/rocq-logo.png" alt="iRocq" class="fade-up fade-up-2" style="height:90px; width:auto; border-radius:18px; margin-bottom:8px;">
+      <h1 class="title-huge fade-up fade-up-2">
+        <span class="gradient-text">iRocq</span>
+      </h1>
+      <p class="subtitle fade-up fade-up-3" style="font-size:1.6rem; max-width:800px;">
+        Confidential Invoice Factoring
+      </p>
+      <div class="divider fade-up fade-up-3"></div>
+      <p class="subtitle fade-up fade-up-4" style="font-size:1.05rem;">
+        Encrypt invoices. Score them in a TEE. Fund them on-chain.<br>
+        No one sees your data. Everyone trusts the result.
+      </p>
+      <div style="display:flex; gap:12px; margin-top:16px" class="fade-up fade-up-5">
+        <span class="badge badge-primary">iExec DataProtector</span>
+        <span class="badge badge-accent">Intel SGX TEE</span>
+        <span class="badge badge-green">Arbitrum Sepolia</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 2: THE PROBLEM ============ -->
+  <div class="slide" data-slide="1">
+    <div class="bg-glow bg-glow-1" style="opacity:0.15"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">The Problem</p>
+      <h2 class="fade-up fade-up-2">Invoice factoring is <span class="gradient-text">broken</span></h2>
+      <p class="subtitle fade-up fade-up-3" style="font-size:1rem; margin-bottom:12px;">
+        A $3.5 trillion market plagued by privacy violations, fraud, and middlemen.
+      </p>
+      <div class="card-grid card-grid-2 fade-up fade-up-4" style="max-width:900px;">
+        <div class="problem-item">
+          <div class="problem-icon">1</div>
+          <div>
+            <h4>Privacy Exposure</h4>
+            <p>Sellers must expose client names, amounts, and payment terms to get funded. Every party that sees the data is an attack vector.</p>
+          </div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon">2</div>
+          <div>
+            <h4>Double-Financing Fraud</h4>
+            <p>The same invoice gets sold to multiple factors. No shared ledger, no deduplication, billions lost annually.</p>
+          </div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon">3</div>
+          <div>
+            <h4>Expensive Middlemen</h4>
+            <p>Traditional factors charge 1-5% fees plus hidden costs. Manual processes take weeks. The factor captures most of the value.</p>
+          </div>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon">4</div>
+          <div>
+            <h4>No Verifiable Trust</h4>
+            <p>Funders rely on credit bureaus and PII-heavy due diligence. No on-chain reputation, no transparent track record.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 3: THE SOLUTION ============ -->
+  <div class="slide" data-slide="2">
+    <div class="bg-glow bg-glow-2" style="opacity:0.2"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Our Solution</p>
+      <h2 class="fade-up fade-up-2"><span class="gradient-text">Privacy-preserving</span> invoice marketplace</h2>
+      <p class="subtitle fade-up fade-up-3" style="font-size:1rem; margin-bottom:12px;">
+        Fund invoices based on verifiable risk scores — without ever seeing the raw data.
+      </p>
+      <div class="card-grid card-grid-2 fade-up fade-up-4" style="max-width:900px;">
+        <div class="solution-item">
+          <div class="solution-icon">&#10003;</div>
+          <div>
+            <h4>Client-Side Encryption</h4>
+            <p>Invoice data encrypted in the seller's browser (AES-256) before leaving their device. Stored via iExec DataProtector on IPFS.</p>
+          </div>
+        </div>
+        <div class="solution-item">
+          <div class="solution-icon">&#10003;</div>
+          <div>
+            <h4>TEE Risk Scoring</h4>
+            <p>A Python iApp decrypts and scores the invoice inside an Intel SGX enclave. Only the risk tier (A/B/C) comes out. Raw data never leaves the TEE.</p>
+          </div>
+        </div>
+        <div class="solution-item">
+          <div class="solution-icon">&#10003;</div>
+          <div>
+            <h4>Stripe + Plaid Verification</h4>
+            <p>Sellers verify business identity via Stripe Connect and bank accounts via Plaid. Funders see trust signals (verified badge, business name) without exposing invoice data.</p>
+          </div>
+        </div>
+        <div class="solution-item">
+          <div class="solution-icon">&#10003;</div>
+          <div>
+            <h4>On-Chain Escrow + Privacy Flip</h4>
+            <p>Smart contract holds funds in escrow with 1% fee. After funding, seller can grant encrypted data access to funders via DataProtector ("privacy flip").</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 4: HOW IT WORKS ============ -->
+  <div class="slide" data-slide="3">
+    <div class="bg-glow bg-glow-3" style="opacity:0.15"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">How It Works</p>
+      <h2 class="fade-up fade-up-2">Six steps, <span class="gradient-text">zero PII exposed</span></h2>
+      <div class="flow fade-up fade-up-3" style="margin-top:20px;">
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <h4>Register</h4>
+          <p>Seller deposits mUSDC collateral &amp; optional identity verification</p>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <h4>Encrypt</h4>
+          <p>Invoice data encrypted client-side via DataProtector</p>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <h4>Score</h4>
+          <p>iApp scores risk inside Intel SGX TEE enclave</p>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <h4>List</h4>
+          <p>Anonymized metadata on marketplace (tier + bracket)</p>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <h4>Fund</h4>
+          <p>Funder sends mUSDC to smart contract escrow</p>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-step">
+          <div class="step-num">6</div>
+          <h4>Settle</h4>
+          <p>Seller repays face value. Funders redeem with yield</p>
+        </div>
+      </div>
+      <div class="fade-up fade-up-4" style="margin-top:24px; display:flex; gap:30px;">
+        <div class="stat">
+          <div class="stat-value">0</div>
+          <div class="stat-label">PII exposed to funders</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">1%</div>
+          <div class="stat-label">Platform fee</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">4%+</div>
+          <div class="stat-label">Minimum discount (yield)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 5: DATA PROTECTION DEEP DIVE ============ -->
+  <div class="slide" data-slide="4">
+    <div class="bg-glow bg-glow-1" style="opacity:0.15; top: 30%;"></div>
+    <div class="bg-grid"></div>
+    <div class="content content-left content-wide">
+      <p class="label fade-up fade-up-1">Confidential Computing</p>
+      <h2 class="fade-up fade-up-2">Three layers of <span class="gradient-text">data protection</span></h2>
+      <div style="display:flex; flex-direction:column; gap:14px; width:100%; margin-top:8px;" class="fade-up fade-up-3">
+        <div class="layer">
+          <div class="layer-icon" style="background:rgba(124,92,252,0.15); color:var(--primary-light);">&#128274;</div>
+          <div>
+            <h4>Layer 1: Client-Side Encryption</h4>
+            <p>Invoice data (client name, exact amount, due date, documents) is encrypted with AES-256 in the seller's browser. The encrypted payload is stored on IPFS via iExec DataProtector. An on-chain dataset NFT represents ownership. No server ever sees plaintext data.</p>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-icon" style="background:rgba(228,74,255,0.15); color:var(--accent);">&#128737;</div>
+          <div>
+            <h4>Layer 2: TEE Scoring (Intel SGX)</h4>
+            <p>The risk scoring iApp runs inside a Trusted Execution Environment. It decrypts the invoice data inside the enclave, computes a credit risk tier (A/B/C), and outputs only the anonymized result. Not even the server operator can access the raw data during computation. Every task has a verifiable deal/task hash on the iExec blockchain.</p>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-icon" style="background:rgba(52,211,153,0.15); color:var(--green);">&#128279;</div>
+          <div>
+            <h4>Layer 3: On-Chain Access Control</h4>
+            <p>Data access is governed by on-chain smart contract orders. After funding, the seller can grant individual funders access to the encrypted data ("privacy flip"). Each grant is an on-chain transaction — auditable, revocable, and cryptographically enforced via DataProtector.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 6: WHAT'S VISIBLE vs HIDDEN ============ -->
+  <div class="slide" data-slide="5">
+    <div class="bg-glow bg-glow-2" style="opacity:0.15"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Privacy Architecture</p>
+      <h2 class="fade-up fade-up-2">What funders see vs. <span class="gradient-text">what stays encrypted</span></h2>
+      <p class="subtitle fade-up fade-up-3" style="font-size:1rem;">
+        Funders make decisions on verifiable metadata — never on raw invoice data.
+      </p>
+      <div class="privacy-split fade-up fade-up-4">
+        <div class="privacy-col visible">
+          <h4>&#10003; Visible (Public)</h4>
+          <ul>
+            <li>Risk Tier (A / B / C)</li>
+            <li>Amount Bracket ($1K-10K, $10K-50K, ...)</li>
+            <li>Maturity Bucket (30d, 60d, 90d, 120d)</li>
+            <li>Discount Rate (min 4%)</li>
+            <li>Ask Amount (mUSDC)</li>
+            <li>Seller Reputation (on-chain stats)</li>
+            <li>Seller Verification Status</li>
+            <li>TEE Task / Deal Hash</li>
+            <li>DataProtector Dataset Address</li>
+          </ul>
+        </div>
+        <div class="privacy-col hidden">
+          <h4>&#10007; Hidden (Encrypted)</h4>
+          <ul>
+            <li>Client / Company Name</li>
+            <li>Exact Invoice Amount</li>
+            <li>Due Date / Payment Terms</li>
+            <li>Invoice Description</li>
+            <li>Attached Documents (PDF, etc.)</li>
+            <li>Seller's Client Relationships</li>
+            <li>Payment History Details</li>
+            <li>Any PII / Sensitive Business Data</li>
+            <li>Raw Financial Calculations</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 7: ESCROW & SMART CONTRACT ============ -->
+  <div class="slide" data-slide="6">
+    <div class="bg-glow bg-glow-1" style="opacity:0.12; left:60%"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Smart Contract</p>
+      <h2 class="fade-up fade-up-2">Hybrid <span class="gradient-text">escrow model</span></h2>
+      <p class="subtitle fade-up fade-up-3" style="font-size:0.95rem; margin-bottom:8px;">
+        All fund flows are on-chain ERC-20 transfers. No escrow black box.
+      </p>
+      <div class="escrow-flow fade-up fade-up-4">
+        <div class="escrow-row">
+          <span class="action" style="color:var(--blue)">FUND</span>
+          <span class="arrow">funder &rarr; contract</span>
+          <span class="desc">mUSDC held in escrow until fully funded</span>
+        </div>
+        <div class="escrow-row">
+          <span class="action" style="color:var(--green)">RELEASE</span>
+          <span class="arrow">contract &rarr; seller</span>
+          <span class="desc">askAmount minus 1% platform fee auto-released on full funding</span>
+        </div>
+        <div class="escrow-row">
+          <span class="action" style="color:var(--primary-light)">SETTLE</span>
+          <span class="arrow">seller &rarr; contract</span>
+          <span class="desc">Seller repays face value (full invoice amount) to contract</span>
+        </div>
+        <div class="escrow-row">
+          <span class="action" style="color:var(--accent)">REDEEM</span>
+          <span class="arrow">contract &rarr; funder</span>
+          <span class="desc">Funder claims pro-rata share of repaid face value (invested + yield)</span>
+        </div>
+        <div class="escrow-row">
+          <span class="action" style="color:var(--red)">DEFAULT</span>
+          <span class="arrow">deposit &rarr; funders</span>
+          <span class="desc">Seller's registration deposit slashed pro-rata to all funders</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:16px; margin-top:20px;" class="fade-up fade-up-5">
+        <span class="badge badge-primary">Arbitrum Sepolia (421614)</span>
+        <span class="badge badge-green">mUSDC (6 decimals)</span>
+        <span class="badge badge-accent">1% Platform Fee</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 8: TRUST & VERIFICATION ============ -->
+  <div class="slide" data-slide="7">
+    <div class="bg-glow bg-glow-2" style="opacity:0.15; top:20%"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Trust & Verification</p>
+      <h2 class="fade-up fade-up-2">Multi-layer <span class="gradient-text">seller verification</span></h2>
+      <p class="subtitle fade-up fade-up-3" style="font-size:1rem; margin-bottom:12px;">
+        Privacy doesn't mean anonymity. Sellers build trust through multiple verification signals — without exposing client data.
+      </p>
+      <div class="card-grid card-grid-3 fade-up fade-up-4" style="max-width:1000px;">
+        <div class="card" style="padding:24px;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+            <div style="width:40px; height:40px; border-radius:10px; background:rgba(99,91,255,0.15); display:flex; align-items:center; justify-content:center; font-size:1.2rem;">&#128179;</div>
+            <h4 style="font-size:0.95rem;">Stripe Connect</h4>
+          </div>
+          <p style="font-size:0.8rem; color:var(--muted); line-height:1.5; margin-bottom:12px;">
+            Sellers connect their Stripe account to verify business identity and payment history. Funders see a <strong style="color:var(--text)">"Stripe Verified"</strong> badge and business name.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(99,91,255,0.1); border:1px solid rgba(99,91,255,0.2); border-radius:6px; color:#635BFF;">Business Name</span>
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(99,91,255,0.1); border:1px solid rgba(99,91,255,0.2); border-radius:6px; color:#635BFF;">Account Age</span>
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(99,91,255,0.1); border:1px solid rgba(99,91,255,0.2); border-radius:6px; color:#635BFF;">Volume History</span>
+          </div>
+        </div>
+        <div class="card" style="padding:24px;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+            <div style="width:40px; height:40px; border-radius:10px; background:rgba(52,211,153,0.15); display:flex; align-items:center; justify-content:center; font-size:1.2rem;">&#127974;</div>
+            <h4 style="font-size:0.95rem;">Plaid Bank Link</h4>
+          </div>
+          <p style="font-size:0.8rem; color:var(--muted); line-height:1.5; margin-bottom:12px;">
+            Optional bank account verification via Plaid. Proves the seller has a legitimate business bank account. Triggers on-chain <strong style="color:var(--text)">"Verified"</strong> flag in the smart contract.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.2); border-radius:6px; color:var(--green);">Bank Verified</span>
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.2); border-radius:6px; color:var(--green);">On-Chain Flag</span>
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.2); border-radius:6px; color:var(--green);">Opt-In KYC</span>
+          </div>
+        </div>
+        <div class="card" style="padding:24px;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+            <div style="width:40px; height:40px; border-radius:10px; background:rgba(228,74,255,0.15); display:flex; align-items:center; justify-content:center; font-size:1.2rem;">&#9939;</div>
+            <h4 style="font-size:0.95rem;">On-Chain Reputation</h4>
+          </div>
+          <p style="font-size:0.8rem; color:var(--muted); line-height:1.5; margin-bottom:12px;">
+            Smart contract tracks every seller's history publicly. Funders check stats before investing. Registration deposit acts as skin-in-the-game collateral.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(228,74,255,0.1); border:1px solid rgba(228,74,255,0.2); border-radius:6px; color:var(--accent);">Settlement Rate</span>
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(228,74,255,0.1); border:1px solid rgba(228,74,255,0.2); border-radius:6px; color:var(--accent);">Deposit Stake</span>
+            <span style="font-size:0.7rem; padding:3px 8px; background:rgba(228,74,255,0.1); border:1px solid rgba(228,74,255,0.2); border-radius:6px; color:var(--accent);">Default History</span>
+          </div>
+        </div>
+      </div>
+      <div class="fade-up fade-up-5" style="margin-top:20px; max-width:800px;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 24px; display:flex; align-items:center; gap:16px;">
+          <span style="font-size:1.5rem;">&#128161;</span>
+          <p style="font-size:0.85rem; color:var(--muted); line-height:1.5;">
+            <strong style="color:var(--text);">Privacy + Trust coexist:</strong> Stripe/Plaid verify the <em>seller</em>, not the <em>invoice data</em>. Invoice contents stay encrypted. Funders see "who" is trustworthy without seeing "what" they're selling.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 9: TECH STACK ============ -->
+  <div class="slide" data-slide="8">
+    <div class="bg-glow bg-glow-3" style="opacity:0.12; top:30%"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Tech Stack</p>
+      <h2 class="fade-up fade-up-2">Built with <span class="gradient-text">modern tools</span></h2>
+      <div class="card-grid card-grid-4 fade-up fade-up-3" style="margin-top:16px;">
+        <div class="card" style="text-align:center; padding:20px;">
+          <div style="font-size:2rem; margin-bottom:8px;">&#9881;</div>
+          <h4 style="font-size:0.85rem;">Frontend</h4>
+          <p style="font-size:0.75rem; color:var(--muted); margin-top:4px;">Next.js 15<br>React 19<br>TypeScript<br>Tailwind CSS 4</p>
+        </div>
+        <div class="card" style="text-align:center; padding:20px;">
+          <div style="font-size:2rem; margin-bottom:8px;">&#128274;</div>
+          <h4 style="font-size:0.85rem;">Privacy</h4>
+          <p style="font-size:0.75rem; color:var(--muted); margin-top:4px;">iExec DataProtector<br>Intel SGX TEE<br>AES-256 Encryption<br>Python iApp</p>
+        </div>
+        <div class="card" style="text-align:center; padding:20px;">
+          <div style="font-size:2rem; margin-bottom:8px;">&#9939;</div>
+          <h4 style="font-size:0.85rem;">Blockchain</h4>
+          <p style="font-size:0.75rem; color:var(--muted); margin-top:4px;">Arbitrum Sepolia<br>Solidity / Hardhat<br>Wagmi + Viem<br>Reown AppKit</p>
+        </div>
+        <div class="card" style="text-align:center; padding:20px;">
+          <div style="font-size:2rem; margin-bottom:8px;">&#128451;</div>
+          <h4 style="font-size:0.85rem;">Backend</h4>
+          <p style="font-size:0.75rem; color:var(--muted); margin-top:4px;">MongoDB Atlas<br>Next.js API Routes<br>Mongoose ODM<br>Mock Stripe/Plaid</p>
+        </div>
+      </div>
+      <div class="fade-up fade-up-4" style="margin-top:28px;">
+        <h3 style="font-size:1.1rem; margin-bottom:14px;">iExec Tools Used</h3>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+          <span class="badge badge-primary">DataProtector SDK v2</span>
+          <span class="badge badge-accent">iApp Generator (Python 3.13)</span>
+          <span class="badge badge-green">iExec SDK</span>
+          <span class="badge badge-primary">DataProtector Explorer</span>
+          <span class="badge badge-accent">Arbitrum Sepolia Support</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 10: MARKET + WHY IT MATTERS ============ -->
+  <div class="slide" data-slide="9">
+    <div class="bg-glow bg-glow-1" style="opacity:0.2"></div>
+    <div class="bg-glow bg-glow-2" style="opacity:0.1"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Market Opportunity</p>
+      <h2 class="fade-up fade-up-2">Real-world asset, <span class="gradient-text">real-world impact</span></h2>
+      <div style="display:flex; gap:50px; margin:24px 0;" class="fade-up fade-up-3">
+        <div class="stat">
+          <div class="stat-value">$3.5T</div>
+          <div class="stat-label">Global factoring volume (2024)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">46%</div>
+          <div class="stat-label">of SMEs use invoice factoring</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">$5B+</div>
+          <div class="stat-label">Annual fraud losses</div>
+        </div>
+      </div>
+      <div class="compare-table fade-up fade-up-4" style="margin-top:8px;">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Traditional Factor</th>
+              <th style="color:var(--primary-light)">iRocq</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Privacy</td>
+              <td class="cross">Full data exposure</td>
+              <td class="check highlight-row">Encrypted + TEE scored</td>
+            </tr>
+            <tr>
+              <td>Double-financing</td>
+              <td class="cross">No prevention</td>
+              <td class="check highlight-row">On-chain deduplication</td>
+            </tr>
+            <tr>
+              <td>Settlement</td>
+              <td class="cross">Weeks, opaque</td>
+              <td class="check highlight-row">On-chain, instant</td>
+            </tr>
+            <tr>
+              <td>Fees</td>
+              <td class="cross">1-5% + hidden costs</td>
+              <td class="check highlight-row">1% platform fee only</td>
+            </tr>
+            <tr>
+              <td>Trust model</td>
+              <td class="cross">Credit bureau + PII</td>
+              <td class="check highlight-row">On-chain reputation + deposit</td>
+            </tr>
+            <tr>
+              <td>Verification</td>
+              <td class="cross">Manual due diligence</td>
+              <td class="check highlight-row">Stripe + Plaid + TEE attestation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE 11: THANK YOU ============ -->
+  <div class="slide" data-slide="10">
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+      <p class="label fade-up fade-up-1">Thank You</p>
+      <img src="public/rocq-logo.png" alt="iRocq" class="fade-up fade-up-2" style="height:80px; width:auto; border-radius:16px; margin-bottom:8px;">
+      <h1 class="title-huge fade-up fade-up-2">
+        <span class="gradient-text">iRocq</span>
+      </h1>
+      <p class="subtitle fade-up fade-up-3" style="font-size:1.2rem;">
+        Confidential Invoice Factoring<br>
+        <span style="font-size:0.95rem; color:var(--muted)">Encrypt. Score. Fund. Settle. — All on-chain, all private.</span>
+      </p>
+      <div class="divider fade-up fade-up-3"></div>
+      <div style="display:flex; gap:40px; margin-top:16px;" class="fade-up fade-up-4">
+        <div class="stat">
+          <div class="stat-value" style="font-size:1.8rem;">DataProtector</div>
+          <div class="stat-label">Client-side encryption + IPFS</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" style="font-size:1.8rem;">Intel SGX</div>
+          <div class="stat-label">Confidential risk scoring</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" style="font-size:1.8rem;">Arbitrum</div>
+          <div class="stat-label">On-chain escrow + reputation</div>
+        </div>
+      </div>
+      <div style="margin-top:32px; display:flex; gap:16px;" class="fade-up fade-up-5">
+        <span class="badge badge-primary">Confidential RWA</span>
+        <span class="badge badge-accent">Hack4Privacy</span>
+        <span class="badge badge-green">Live on Testnet</span>
+      </div>
+      <p class="fade-up fade-up-5" style="margin-top:24px; color:var(--muted); font-size:0.9rem;">
+        Built by <strong style="color:var(--text)">Beyond</strong> &middot; Arbitrum Sepolia (421614)
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const nav = document.getElementById('nav');
+  const counter = document.getElementById('counter');
+  let current = 0;
+  const total = slides.length;
+
+  // Build nav dots
+  for (let i = 0; i < total; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.addEventListener('click', () => goTo(i));
+    nav.appendChild(dot);
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= total || n === current) return;
+
+    const goingForward = n > current;
+    const leaving = slides[current];
+    const entering = slides[n];
+
+    // Exit current slide
+    leaving.classList.remove('active');
+    leaving.classList.add(goingForward ? 'exit-left' : 'exit-right');
+    setTimeout(() => {
+      leaving.classList.remove('exit-left', 'exit-right');
+    }, 500);
+
+    // Position incoming slide on the correct side (no transition), then activate
+    if (!goingForward) {
+      entering.style.transition = 'none';
+      entering.classList.add('enter-left');
+      // Force reflow so the position takes effect before transition
+      void entering.offsetWidth;
+      entering.style.transition = '';
+      entering.classList.remove('enter-left');
+    }
+
+    entering.classList.add('active');
+
+    // Update nav
+    nav.children[current].classList.remove('active');
+    nav.children[n].classList.add('active');
+
+    current = n;
+    counter.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(total - 1); }
+  });
+
+  // Click navigation (left/right halves)
+  document.getElementById('deck').addEventListener('click', (e) => {
+    if (e.target.closest('.nav') || e.target.closest('a') || e.target.closest('button')) return;
+    const x = e.clientX / window.innerWidth;
+    if (x > 0.5) goTo(current + 1);
+    else goTo(current - 1);
+  });
+
+  // Touch swipe
+  let touchStart = 0;
+  document.addEventListener('touchstart', (e) => { touchStart = e.touches[0].clientX; });
+  document.addEventListener('touchend', (e) => {
+    const diff = touchStart - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) goTo(current + 1);
+      else goTo(current - 1);
+    }
+  });
+</script>
+
+</body>
+</html>
