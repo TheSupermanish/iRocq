@@ -15,12 +15,21 @@ export async function POST(req: NextRequest, ctx: Context) {
   const iv = formData.get("iv") as string | null;
   const originalName = formData.get("filename") as string | null;
   const mimeType = formData.get("mimeType") as string | null;
+  const caller = formData.get("caller") as string | null;
 
   if (!file || !iv) {
     return NextResponse.json(
       { error: "file and iv are required" },
       { status: 400 }
     );
+  }
+
+  // Permission check: only invoice owner can upload files
+  if (caller) {
+    const existing = await InvoiceModel.findOne({ invoiceId: id }).select("owner").lean();
+    if (existing && existing.owner?.toLowerCase() !== caller.toLowerCase()) {
+      return NextResponse.json({ error: "Only the invoice owner can upload files" }, { status: 403 });
+    }
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -54,6 +63,8 @@ export async function GET(req: NextRequest, ctx: Context) {
   await dbConnect();
 
   const fileId = req.nextUrl.searchParams.get("fileId");
+
+  const caller = req.nextUrl.searchParams.get("caller")?.toLowerCase();
 
   if (fileId) {
     // Download a specific encrypted file

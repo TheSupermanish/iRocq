@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useAppKit } from "@reown/appkit/react";
 import { useAccount, useDisconnect, useChainId, useSwitchChain } from "wagmi";
 import wagmiNetworks from "@/config/wagmiNetworks";
@@ -40,24 +41,23 @@ export default function Navbar() {
     `${addr.slice(0, 6)}...${addr.slice(-4)}`;
 
   return (
-    <nav className="border-b border-border bg-surface/80 backdrop-blur-md sticky top-0 z-50">
+    <nav className="border-b border-border bg-white/80 backdrop-blur-md sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <div className="flex items-center gap-8">
-            <Link href="/" className="text-xl font-bold text-text">
-              rocq<span className="text-primary">.xyz</span>
+          <Link href="/" className="flex items-center gap-2 text-xl font-bold text-text">
+            <Image src="/rocq-logo.png" alt="iRocq" width={28} height={28} className="rounded-lg" />
+          </Link>
+
+          <div className="hidden sm:flex items-center gap-1">
+            <Link href="/dashboard" className="ghost">
+              Create
             </Link>
-            <div className="hidden sm:flex items-center gap-1">
-              <Link href="/dashboard" className="ghost">
-                Dashboard
-              </Link>
-              <Link href="/marketplace" className="ghost">
-                Marketplace
-              </Link>
-              <Link href="/verify" className="ghost">
-                Verify
-              </Link>
-            </div>
+            <Link href="/marketplace" className="ghost">
+              Marketplace
+            </Link>
+            <Link href="/verify" className="ghost">
+              Verify
+            </Link>
           </div>
 
           <div className="flex items-center gap-3">

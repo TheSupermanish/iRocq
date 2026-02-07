@@ -18,16 +18,18 @@ const INVOICE_STATUSES = [
   "listed",
   "funded",
   "settled",
+  "defaulted",
 ] as const;
-const LISTING_STATUSES = ["open", "funded", "settled"] as const;
+const LISTING_STATUSES = ["open", "funded", "settled", "cancelled", "defaulted"] as const;
 
 const ListingSchema = new Schema(
   {
     status: { type: String, enum: LISTING_STATUSES, default: "open" },
     discountBps: { type: Number },
-    funder: { type: String },
     listedAt: { type: Number, default: () => Date.now() },
-    fundedAt: { type: Number },
+    askAmount: { type: String },
+    totalFunded: { type: String },
+    listingTxHash: { type: String },
   },
   { _id: false }
 );
@@ -61,6 +63,7 @@ const ScoringSchema = new Schema(
     maturityRisk: { type: String },
     scoredAt: { type: Number },
     taskId: { type: String },
+    dealId: { type: String },
   },
   { _id: false }
 );
@@ -85,6 +88,12 @@ const InvoiceSchema = new Schema(
     schema: { type: Schema.Types.Mixed },
     multiaddr: { type: String },
     createdAt: { type: Number, default: () => Date.now() },
+    listingId: { type: Number },
+    askAmount: { type: String },
+    verifiedAmount: { type: String }, // Actual invoice amount (from form / TEE attestation)
+    stripeInvoiceId: { type: String },
+    stripeVerified: { type: Boolean, default: false },
+    stripeVerifiedAt: { type: Number },
 
     listing: { type: ListingSchema },
     scoring: { type: ScoringSchema },
@@ -111,12 +120,19 @@ export interface IInvoice {
   schema?: Record<string, string>;
   multiaddr?: string;
   createdAt: number;
+  listingId?: number;
+  askAmount?: string;
+  verifiedAmount?: string;
+  stripeInvoiceId?: string;
+  stripeVerified?: boolean;
+  stripeVerifiedAt?: number;
   listing?: {
     status: string;
     discountBps?: number;
-    funder?: string;
     listedAt: number;
-    fundedAt?: number;
+    askAmount?: string;
+    totalFunded?: string;
+    listingTxHash?: string;
   };
   scoring?: {
     riskTier?: string;
@@ -124,6 +140,7 @@ export interface IInvoice {
     maturityRisk?: string;
     scoredAt?: number;
     taskId?: string;
+    dealId?: string;
   };
   files: Array<{
     _id: mongoose.Types.ObjectId;

@@ -1,7 +1,9 @@
 {
+  "defaultChain": "arbitrum-sepolia-testnet",
   "projectName": "rocq-invoice-scorer",
-  "defaultChain": "bellecour",
   "template": "Python3.13",
   "dockerhubUsername": "0xbeyond",
-  "appSecret": null
+  "walletPrivateKey": "0xda2ca3799c641090dbce1ddfe38006402f7a8393b163a2f6efda25bf2e49e6b2",
+  "appSecret": null,
+  "dockerhubAccessToken": "dckr_pat_rHItWnueE7Gy0aWEA2a3BaJFgPc"
 }

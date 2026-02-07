@@ -17,7 +17,8 @@ export type InvoiceStatus =
   | "scored"
   | "listed"
   | "funded"
-  | "settled";
+  | "settled"
+  | "defaulted";
 
 export interface Invoice {
   id: string;
@@ -28,12 +29,21 @@ export interface Invoice {
   amountBracket?: AmountBracket;
   maturityBucket?: MaturityBucket;
   discountBps?: number;
+  askAmount?: string;
+  verifiedAmount?: string;
+  stripeVerified?: boolean;
+  stripeInvoiceId?: string;
   createdAt: number;
   // Verification data from DataProtector
   owner?: string;
   txHash?: string;
   schema?: Record<string, string>;
   multiaddr?: string;
+  // TEE scoring task tracking
+  scoringTaskId?: string;
+  scoringDealId?: string;
+  // On-chain marketplace listing ID
+  listingId?: number;
 }
 
 export interface FileRef {
@@ -56,14 +66,21 @@ export interface GrantLogEntry {
 export interface MarketplaceListing {
   id: string;
   seller: string;
+  sellerBusinessName?: string;
   protectedDataAddress: string;
   riskTier: RiskTier;
   amountBracket: AmountBracket;
   maturityBucket: MaturityBucket;
   discountBps: number;
-  funder?: string;
-  status: "open" | "funded" | "settled";
+  faceValue?: string;
+  askAmount?: string;
+  totalFunded?: string;
+  stripeVerified?: boolean;
+  status: "open" | "funded" | "settled" | "cancelled" | "defaulted";
   listedAt: number;
+  listingId?: number;
+  scoringTaskId?: string;
+  scoringDealId?: string;
 }
 
 export interface InvoiceFormData {
@@ -72,4 +89,7 @@ export interface InvoiceFormData {
   currency: string;
   dueDate: string;
   description: string;
+  documentBase64?: string;
+  documentName?: string;
+  documentType?: string;
 }

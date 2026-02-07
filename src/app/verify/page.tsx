@@ -5,6 +5,7 @@ import { useAccount, useChainId } from "wagmi";
 import { useAppKit } from "@reown/appkit/react";
 import { useDataProtector } from "@/hooks/useDataProtector";
 import { explorerSlugs } from "@/config/wagmiNetworks";
+import JSZip from "jszip";
 
 const SCORING_IAPP_ADDRESS =
   process.env.NEXT_PUBLIC_SCORING_IAPP_ADDRESS || "";
@@ -38,7 +39,7 @@ interface ScoringResult {
 export default function VerifyPage() {
   const { isConnected, address } = useAccount();
   const { open } = useAppKit();
-  const { dataProtectorCore } = useDataProtector();
+  const { dataProtectorCore, iexec } = useDataProtector();
   const chainId = useChainId();
 
   const [protectedDataAddr, setProtectedDataAddr] = useState("");
@@ -52,6 +53,11 @@ export default function VerifyPage() {
     null
   );
   const [error, setError] = useState("");
+  const [taskAttestation, setTaskAttestation] = useState<{
+    taskId: string;
+    dealId: string;
+    txHash: string;
+  } | null>(null);
 
   const getExplorerUrl = (addr: string) => {
     const slug = explorerSlugs[chainId];
@@ -62,7 +68,7 @@ export default function VerifyPage() {
     addr === "0x0000000000000000000000000000000000000000";
 
   const handleLookup = async () => {
-    if (!dataProtectorCore || !protectedDataAddr) return;
+    if (!iexec || !dataProtectorCore || !protectedDataAddr) return;
 
     setIsLoading(true);
     setError("");
@@ -72,12 +78,10 @@ export default function VerifyPage() {
     setScoringResult(null);
 
     try {
-      // 1. Fetch protected data info
-      const results = await dataProtectorCore.getProtectedData({
-        protectedDataAddress: protectedDataAddr,
-      });
+      // 1. Fetch protected data info via iExec dataset module
+      const { dataset, objAddress } = await iexec.dataset.showDataset(protectedDataAddr);
 
-      if (!results || (Array.isArray(results) && results.length === 0)) {
+      if (!dataset) {
         setError(
           "No protected data found at this address. Check the address and make sure you're on the correct chain."
         );
@@ -85,34 +89,47 @@ export default function VerifyPage() {
         return;
       }
 
-      const data = Array.isArray(results) ? results[0] : results;
+      // Also fetch from DataProtector to get schema info
+      let schema: Record<string, string> = {};
+      let creationTimestamp = 0;
+      try {
+        const protectedDataList = await dataProtectorCore.getProtectedData({
+          owner: dataset.owner,
+        });
+        const match = protectedDataList.find(
+          (pd) => pd.address.toLowerCase() === protectedDataAddr.toLowerCase()
+        );
+        if (match) {
+          schema = match.schema as Record<string, string>;
+          creationTimestamp = match.creationTimestamp;
+        }
+      } catch {
+        // Schema lookup is optional, continue without it
+      }
+
       setDataInfo({
-        name: data.name,
-        address: data.address,
-        owner: data.owner,
-        schema: data.schema as Record<string, string>,
-        creationTimestamp: data.creationTimestamp,
+        name: dataset.datasetName,
+        address: objAddress,
+        owner: dataset.owner,
+        schema,
+        creationTimestamp,
       });
 
       // 2. Fetch access grants
       try {
-        const grants = await dataProtectorCore.getGrantedAccess({
+        const response = await dataProtectorCore.getGrantedAccess({
           protectedData: protectedDataAddr,
         });
 
-        const records: AccessGrant[] = (
-          grants as unknown as Array<{
-            requesterrestrict: string;
-            apprestrict: string;
-            volume: string;
-            datasetprice: string;
-          }>
-        ).map((g) => ({
-          user: g.requesterrestrict,
-          app: g.apprestrict,
-          volume: g.volume,
-          price: g.datasetprice,
-        }));
+        const records: AccessGrant[] = response.grantedAccess.map((g) => {
+          const grant = g as unknown as Record<string, string | number>;
+          return {
+            user: String(grant.requesterrestrict ?? ""),
+            app: String(grant.apprestrict ?? ""),
+            volume: String(grant.volume ?? "0"),
+            price: String(grant.datasetprice ?? "0"),
+          };
+        });
 
         setAccessGrants(records);
 
@@ -139,49 +156,61 @@ export default function VerifyPage() {
 
   // Process the protected data through the TEE iApp
   const handleProcess = async () => {
-    if (!dataProtectorCore || !protectedDataAddr || !SCORING_IAPP_ADDRESS)
+    if (!dataProtectorCore || !iexec || !address || !protectedDataAddr || !SCORING_IAPP_ADDRESS)
       return;
 
     setIsProcessing(true);
-    setProcessStatus("Submitting task to TEE worker...");
+    setProcessStatus("Checking account balance...");
     setError("");
     setScoringResult(null);
 
     try {
-      setProcessStatus("Processing in TEE enclave...");
-      const taskResult = await dataProtectorCore.processProtectedData({
+      // Check iExec account balance and auto-deposit if needed
+      const TASK_COST = 100000000; // 0.1 RLC in nRLC
+      const balance = await iexec.account.checkBalance(address);
+      const available = BigInt(balance.stake.toString()) - BigInt(balance.locked.toString());
+      if (available < BigInt(TASK_COST)) {
+        const needed = BigInt(TASK_COST) - available;
+        setProcessStatus(`Depositing ${Number(needed) / 1e9} RLC into iExec account...`);
+        await iexec.account.deposit(needed.toString());
+      }
+
+      setProcessStatus("Submitting to TEE...");
+      const statusLabels: Record<string, string> = {
+        FETCH_ORDERS: "Fetching orders from marketplace...",
+        FETCH_WORKERPOOL_ORDERBOOK: "Finding available TEE worker...",
+        PUSH_REQUESTER_SECRET: "Pushing requester secret...",
+        GENERATE_ENCRYPTION_KEY: "Generating encryption key...",
+        PUSH_ENCRYPTION_KEY: "Pushing encryption key...",
+        REQUEST_TO_PROCESS_PROTECTED_DATA: "Creating deal on-chain...",
+        TASK_EXECUTION: "Running in TEE enclave (this may take a few minutes)...",
+        TASK_RESULT_DOWNLOAD: "Downloading result from enclave...",
+        TASK_RESULT_DECRYPT: "Decrypting result...",
+      };
+
+      const processResult = await dataProtectorCore.processProtectedData({
         protectedData: protectedDataAddr,
         app: SCORING_IAPP_ADDRESS,
-        maxPrice: 0,
-        onStatusUpdate: ({
-          title,
-          isDone,
-        }: {
-          title: string;
-          isDone: boolean;
-        }) => {
-          setProcessStatus(isDone ? `Done: ${title}` : title);
+        workerpoolMaxPrice: 100000000,
+        onStatusUpdate: ({ title, isDone }) => {
+          const label = statusLabels[title] || title;
+          setProcessStatus(isDone ? `${label} done` : label);
         },
       });
 
-      setProcessStatus("Fetching result from completed task...");
-      const result = await dataProtectorCore.getResultFromCompletedTask({
-        taskId: taskResult.taskId,
-      });
-
-      // Parse the result
-      let scoreData: ScoringResult;
-      if (result instanceof ArrayBuffer || ArrayBuffer.isView(result)) {
-        const decoder = new TextDecoder();
-        const resultText = decoder.decode(result as ArrayBuffer);
-        scoreData = JSON.parse(resultText);
-      } else if (typeof result === "string") {
-        scoreData = JSON.parse(result);
-      } else {
-        scoreData = result as unknown as ScoringResult;
-      }
+      // Result is a ZIP file containing result.json
+      const zip = await JSZip.loadAsync(processResult.result);
+      const resultFile = zip.file("result.json") || zip.file(/result\.json$/i)[0];
+      if (!resultFile) throw new Error("result.json not found in TEE output");
+      const resultText = await resultFile.async("string");
+      const scoreData = JSON.parse(resultText) as ScoringResult;
 
       setScoringResult(scoreData);
+      setTaskAttestation({
+        taskId: processResult.taskId,
+        dealId: processResult.dealId,
+        txHash: processResult.txHash,
+      });
       setProcessStatus("");
     } catch (err) {
       console.error("Process error:", err);
@@ -412,70 +441,148 @@ export default function VerifyPage() {
           </div>
 
           {/* Scoring result */}
-          {scoringResult && (
-            <div className="card border-primary/30">
-              <h3 className="text-sm font-semibold mb-4">
-                TEE Scoring Result
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <div className="text-center p-3 rounded-lg bg-surface-overlay">
-                  <span className="text-xs text-text-muted block mb-1">
-                    Risk Tier
-                  </span>
-                  <span
-                    className={`text-2xl font-bold ${
-                      scoringResult.risk_tier === "A"
-                        ? "text-risk-a"
-                        : scoringResult.risk_tier === "B"
-                        ? "text-risk-b"
-                        : "text-risk-c"
-                    }`}
-                  >
-                    {scoringResult.risk_tier}
-                  </span>
+          {scoringResult && (() => {
+            const tierInfo: Record<string, { label: string; color: string; bg: string; description: string; yieldRange: string; defaultRisk: string }> = {
+              A: { label: "Low Risk", color: "text-risk-a", bg: "bg-risk-a/10 border-risk-a/30", description: "Strong payment history, low invoice amount relative to seller volume, short maturity. Lowest probability of default.", yieldRange: "4% - 8%", defaultRisk: "< 2%" },
+              B: { label: "Medium Risk", color: "text-risk-b", bg: "bg-risk-b/10 border-risk-b/30", description: "Moderate payment history or higher invoice amount. Some concentration risk but generally reliable.", yieldRange: "8% - 15%", defaultRisk: "2% - 10%" },
+              C: { label: "High Risk", color: "text-risk-c", bg: "bg-risk-c/10 border-risk-c/30", description: "Limited payment history, high invoice amount, or long maturity. Higher probability of default — compensated by higher yield.", yieldRange: "15% - 50%", defaultRisk: "> 10%" },
+            };
+            const tier = tierInfo[scoringResult.risk_tier] || tierInfo.C;
+            const amountLabels: Record<string, string> = { "1k-10k": "$1K - $10K", "10k-50k": "$10K - $50K", "50k-100k": "$50K - $100K", "100k-500k": "$100K - $500K", "500k+": "$500K+" };
+            const maturityLabels: Record<string, string> = { "30d": "30 Days", "60d": "60 Days", "90d": "90 Days", "120d": "120 Days" };
+
+            return (
+              <div className="card border-primary/30">
+                <h3 className="text-lg font-semibold mb-5">
+                  TEE Scoring Result
+                </h3>
+
+                {/* Primary metrics */}
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  <div className={`text-center p-4 rounded-xl border ${tier.bg}`}>
+                    <span className="text-[10px] font-medium text-text-muted uppercase tracking-wider block mb-1.5">
+                      Risk Tier
+                    </span>
+                    <span className={`text-3xl font-bold block ${tier.color}`}>
+                      {scoringResult.risk_tier}
+                    </span>
+                    <span className={`text-xs font-semibold ${tier.color}`}>{tier.label}</span>
+                  </div>
+                  <div className="text-center p-4 rounded-xl border border-border bg-surface-overlay">
+                    <span className="text-[10px] font-medium text-text-muted uppercase tracking-wider block mb-1.5">
+                      Amount Bracket
+                    </span>
+                    <span className="text-lg font-bold text-text block">
+                      {amountLabels[scoringResult.amount_bracket] || scoringResult.amount_bracket}
+                    </span>
+                  </div>
+                  <div className="text-center p-4 rounded-xl border border-border bg-surface-overlay">
+                    <span className="text-[10px] font-medium text-text-muted uppercase tracking-wider block mb-1.5">
+                      Maturity
+                    </span>
+                    <span className="text-lg font-bold text-text block">
+                      {maturityLabels[scoringResult.maturity_bucket] || scoringResult.maturity_bucket}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-center p-3 rounded-lg bg-surface-overlay">
-                  <span className="text-xs text-text-muted block mb-1">
-                    Amount Bracket
-                  </span>
-                  <span className="text-lg font-semibold text-text">
-                    {scoringResult.amount_bracket}
-                  </span>
+
+                {/* Sub-scores */}
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <div className="p-3 rounded-xl border border-border bg-surface-overlay">
+                    <span className="text-[10px] font-medium text-text-muted uppercase tracking-wider block mb-0.5">
+                      Amount Risk
+                    </span>
+                    <span className="text-sm font-semibold text-text capitalize">
+                      {scoringResult.score.amount_risk}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl border border-border bg-surface-overlay">
+                    <span className="text-[10px] font-medium text-text-muted uppercase tracking-wider block mb-0.5">
+                      Maturity Risk
+                    </span>
+                    <span className="text-sm font-semibold text-text capitalize">
+                      {scoringResult.score.maturity_risk}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-center p-3 rounded-lg bg-surface-overlay">
-                  <span className="text-xs text-text-muted block mb-1">
-                    Maturity
-                  </span>
-                  <span className="text-lg font-semibold text-text">
-                    {scoringResult.maturity_bucket}
-                  </span>
+
+                {/* Risk interpretation */}
+                <div className={`p-4 rounded-xl border ${tier.bg} mb-4`}>
+                  <h4 className={`text-xs font-bold ${tier.color} mb-1.5`}>
+                    Tier {scoringResult.risk_tier} — {tier.label}
+                  </h4>
+                  <p className="text-xs text-text-muted leading-relaxed mb-3">{tier.description}</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-0.5">Suggested Yield</span>
+                      <span className={`text-sm font-bold ${tier.color}`}>{tier.yieldRange}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-0.5">Est. Default Risk</span>
+                      <span className={`text-sm font-bold ${tier.color}`}>{tier.defaultRisk}</span>
+                    </div>
+                  </div>
                 </div>
+
+                <p className="text-[11px] text-text-muted leading-relaxed">
+                  Computed at {scoringResult.timestamp} inside an Intel SGX
+                  enclave. The raw invoice data (client name, exact amount, dates)
+                  never left the TEE.
+                </p>
+
+                {/* On-chain attestation proof */}
+                {taskAttestation && (
+                  <div className="mt-4 p-4 rounded-xl border border-border bg-surface-overlay space-y-2">
+                    <h4 className="text-xs font-bold text-text">On-Chain Attestation</h4>
+                    <div className="text-xs text-text-muted space-y-1.5">
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium">Task ID</span>
+                        <a href={`https://explorer.iex.ec/arbitrum-sepolia-testnet/task/${taskAttestation.taskId}`} target="_blank" rel="noopener noreferrer" className="font-mono text-primary hover:underline truncate ml-4 max-w-[60%]">{taskAttestation.taskId}</a>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium">Deal ID</span>
+                        <a href={`https://explorer.iex.ec/arbitrum-sepolia-testnet/deal/${taskAttestation.dealId}`} target="_blank" rel="noopener noreferrer" className="font-mono text-primary hover:underline truncate ml-4 max-w-[60%]">{taskAttestation.dealId}</a>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium">TX Hash</span>
+                        <span className="font-mono text-text truncate ml-4 max-w-[60%]">{taskAttestation.txHash}</span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        const attestation = {
+                          protectedData: protectedDataAddr,
+                          scoring: scoringResult,
+                          attestation: {
+                            taskId: taskAttestation.taskId,
+                            dealId: taskAttestation.dealId,
+                            txHash: taskAttestation.txHash,
+                            iApp: SCORING_IAPP_ADDRESS,
+                            chain: "arbitrum-sepolia-testnet",
+                            chainId: 421614,
+                          },
+                          verifiedAt: new Date().toISOString(),
+                        };
+                        const blob = new Blob(
+                          [JSON.stringify(attestation, null, 2)],
+                          { type: "application/json" }
+                        );
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `rocq-attestation-${protectedDataAddr.slice(0, 10)}.json`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="secondary h-8 text-xs px-3 mt-1"
+                    >
+                      Download Attestation
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="p-2 rounded bg-surface-overlay">
-                  <span className="text-xs text-text-muted block">
-                    Amount Risk
-                  </span>
-                  <span className="text-sm font-medium text-text capitalize">
-                    {scoringResult.score.amount_risk}
-                  </span>
-                </div>
-                <div className="p-2 rounded bg-surface-overlay">
-                  <span className="text-xs text-text-muted block">
-                    Maturity Risk
-                  </span>
-                  <span className="text-sm font-medium text-text capitalize">
-                    {scoringResult.score.maturity_risk}
-                  </span>
-                </div>
-              </div>
-              <p className="text-xs text-text-muted mt-3">
-                Computed at {scoringResult.timestamp} inside an Intel SGX
-                enclave. The raw invoice data (client name, exact amount, dates)
-                never left the TEE.
-              </p>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Access grants list */}
           <div className="card">

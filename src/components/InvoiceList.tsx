@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { useSignMessage } from "wagmi";
 import type { Invoice, FileRef } from "@/types/invoice";
 import type { IExecDataProtectorCore } from "@iexec/dataprotector";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { deriveKey, encryptFile, SIGN_MESSAGE } from "@/lib/crypto";
 import RiskBadge from "./RiskBadge";
@@ -12,8 +13,10 @@ import GrantAccessPanel from "./GrantAccessPanel";
 interface InvoiceListProps {
   invoices: Invoice[];
   onScore: (invoice: Invoice) => void;
-  onList: (invoice: Invoice) => void;
+  onList: (invoice: Invoice, discountBps: number) => void;
+  onActivate?: (invoice: Invoice) => void;
   isBusy: boolean;
+  isRegistered?: boolean;
   getExplorerUrl?: (address: string) => string | null;
   dataProtectorCore?: IExecDataProtectorCore | null;
 }
@@ -27,20 +30,22 @@ const statusLabels: Record<string, { text: string; color: string }> = {
   listed: { text: "Listed", color: "text-risk-a" },
   funded: { text: "Funded", color: "text-risk-a" },
   settled: { text: "Settled", color: "text-text-muted" },
+  defaulted: { text: "Defaulted", color: "text-risk-c" },
 };
 
 export default function InvoiceList({
   invoices,
   onScore,
   onList,
+  onActivate,
   isBusy,
+  isRegistered,
   getExplorerUrl,
   dataProtectorCore,
 }: InvoiceListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [encKey, setEncKey] = useState<CryptoKey | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [uploadMsg, setUploadMsg] = useState("");
   const [filesMap, setFilesMap] = useState<Record<string, FileRef[]>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadTargetRef = useRef<string | null>(null);
@@ -83,16 +88,17 @@ export default function InvoiceList({
     e.target.value = "";
 
     setUploading(true);
-    setUploadMsg("Sign message to derive encryption key...");
+    const tid = `upload-${invoiceId}`;
+    toast.loading("Sign message to derive encryption key...", { id: tid });
 
     try {
       const key = await getOrDeriveKey();
-      setUploadMsg("Encrypting file...");
+      toast.loading("Encrypting file...", { id: tid });
 
       const plaintext = await file.arrayBuffer();
       const { ciphertext, iv } = await encryptFile(key, plaintext);
 
-      setUploadMsg("Uploading encrypted file...");
+      toast.loading("Uploading encrypted file...", { id: tid });
 
       const blob = new Blob([ciphertext]);
       const formData = new FormData();
@@ -107,10 +113,11 @@ export default function InvoiceList({
         ...prev,
         [invoiceId]: [...(prev[invoiceId] ?? []), added],
       }));
-      setUploadMsg("File encrypted and uploaded.");
+      toast.success("File encrypted and uploaded.", { id: tid });
     } catch (err) {
-      setUploadMsg(
-        `Upload failed: ${err instanceof Error ? err.message : "Unknown error"}`
+      toast.error(
+        `Upload failed: ${err instanceof Error ? err.message : "Unknown error"}`,
+        { id: tid }
       );
     } finally {
       setUploading(false);
@@ -182,7 +189,15 @@ export default function InvoiceList({
 
                 {invoice.status === "scored" && (
                   <button
-                    onClick={() => onList(invoice)}
+                    onClick={() => {
+                      if (isRegistered === false) {
+                        toast.error("Please register as a seller first.");
+                        return;
+                      }
+                      if (onActivate) {
+                        onActivate(invoice);
+                      }
+                    }}
                     disabled={isBusy}
                     className="primary h-8 text-xs px-3"
                   >
@@ -307,9 +322,6 @@ export default function InvoiceList({
                       : "Upload File"}
                   </button>
 
-                  {uploadMsg && uploadTargetRef.current === invoice.id && (
-                    <p className="text-xs text-text-muted mt-2">{uploadMsg}</p>
-                  )}
                 </div>
               </div>
             )}

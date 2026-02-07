@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 import ContextProvider from "@/context";
 import Navbar from "@/components/Navbar";
@@ -15,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Rocq - Confidential Invoice Factoring",
+  title: "iRocq - Confidential Invoice Factoring",
   description:
-    "Tokenize invoices as RWAs with full privacy. Powered by iExec confidential computing.",
+    "Unlock working capital from unpaid invoices without exposing client data. TEE-scored risk tiers, on-chain settlement, and privacy-preserving factoring on Arbitrum.",
 };
 
 export default function RootLayout({
@@ -33,6 +34,18 @@ export default function RootLayout({
         <ContextProvider>
           <Navbar />
           <main>{children}</main>
+          <Toaster
+            theme="light"
+            position="bottom-right"
+            toastOptions={{
+              style: {
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                color: "#0f172a",
+              },
+            }}
+            richColors
+          />
         </ContextProvider>
       </body>
     </html>

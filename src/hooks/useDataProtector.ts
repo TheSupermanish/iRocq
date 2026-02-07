@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAccount } from "wagmi";
-import {
-  IExecDataProtector,
-  IExecDataProtectorCore,
-} from "@iexec/dataprotector";
+import { useAccount, useChainId } from "wagmi";
+import type { IExecDataProtectorCore } from "@iexec/dataprotector";
 
 export function useDataProtector() {
   const { isConnected, connector } = useAccount();
+  const chainId = useChainId();
   const [dataProtectorCore, setDataProtectorCore] =
     useState<IExecDataProtectorCore | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [iexec, setIexec] = useState<any>(null);
   const [isInitializing, setIsInitializing] = useState(false);
 
   useEffect(() => {
@@ -20,10 +20,15 @@ export function useDataProtector() {
         try {
           const provider =
             (await connector.getProvider()) as import("ethers").Eip1193Provider;
-          const dataProtector = new IExecDataProtector(provider, {
-            allowExperimentalNetworks: true,
-          });
+
+          // Dynamic import to avoid SSR/prerender issues with Node.js modules
+          const { IExecDataProtector } = await import("@iexec/dataprotector");
+          const dataProtector = new IExecDataProtector(provider);
           setDataProtectorCore(dataProtector.core);
+
+          // Also init raw iExec SDK for low-level operations (e.g. dataset lookup)
+          const { IExec } = await import("iexec");
+          setIexec(new IExec({ ethProvider: provider }));
         } catch (error) {
           console.error("Failed to initialize DataProtector:", error);
         } finally {
@@ -31,11 +36,13 @@ export function useDataProtector() {
         }
       } else {
         setDataProtectorCore(null);
+        setIexec(null);
       }
     };
 
     init();
-  }, [isConnected, connector]);
+    // Re-init when chain changes so the internal ethers provider has the correct network
+  }, [isConnected, connector, chainId]);
 
-  return { dataProtectorCore, isInitializing };
+  return { dataProtectorCore, iexec, isInitializing };
 }

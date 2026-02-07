@@ -19,7 +19,8 @@ export const api = {
   getInvoices: (owner: string) =>
     request(`/invoices?owner=${encodeURIComponent(owner)}`),
 
-  getInvoice: (id: string) => request(`/invoices/${id}`),
+  getInvoice: (id: string, caller?: string) =>
+    request(`/invoices/${id}${caller ? `?caller=${encodeURIComponent(caller)}` : ""}`),
 
   updateInvoice: (id: string, data: Record<string, unknown>) =>
     request(`/invoices/${id}`, {

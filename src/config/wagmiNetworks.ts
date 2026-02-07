@@ -35,9 +35,9 @@ export const explorerSlugs: Record<number, string> = {
 };
 
 const wagmiNetworks = {
-  bellecour,
   arbitrumSepolia,
   arbitrum,
+  bellecour,
 };
 
 export default wagmiNetworks;

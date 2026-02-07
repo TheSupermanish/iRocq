@@ -1,0 +1,119 @@
+[
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0xc2fe293e8d758906a4987fe6df353dbe41f9865f844d01ef5bfd7fc17cfccc2c",
+    "taskids": [
+      "0xff6942875ba411ca9e562fc1f774cf221274d0af2e2ea5a0eed3da14082b5896"
+    ],
+    "txHash": "0x6616b4e7ff30605a21469b0ecdfc10a9f148f4a15bf2cd70a5229fd9fbc1c9f2",
+    "date": "2026-02-07T14:47:37.142Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x250423cd5d67623cf93160cbc85635f4b561c6fd6f52edc16720d12b0c4e3714",
+    "taskids": [
+      "0xe3b6f0150377c9f4c88cbee9fe39c0ed62b11229805a0bb7a289ca816ae9ef82"
+    ],
+    "txHash": "0x3054a9f75226e9bce4a018cfdd9a08567cd121520d5cded219dc5896e0431ae7",
+    "date": "2026-02-07T11:58:04.016Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x42bd6bcf9b68a85609aa7901a2c613c8e38ae4cde144b80be4a43ca6f844ad37",
+    "taskids": [
+      "0xb3c90ee3d45744445fd7c3b11e494d613dc378433b9450aef52e1cb0843385f9"
+    ],
+    "txHash": "0x6d10b57a0fdbe7056602d5e0693dbc9281f125c56c5ae6c26d2f5440113ac7ac",
+    "date": "2026-02-07T11:28:34.957Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x264ac6704eed45255c6e1dc136b6639d174b2663ba5f0fe21535c8dadef74bb2",
+    "taskids": [
+      "0x98be2ee8184f4bce8d7d4de4650ea4eed9a01ce6904071b66985b59854675ba2"
+    ],
+    "txHash": "0x53749c4353890ed4d47688839da128127dd0e45b269361eca2b4e4aebde6dec4",
+    "date": "2026-02-07T10:04:40.652Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x15d1f4a94b705ae05b4da0bf468f4ce5940317d379d4cf1b65a710bc29274904",
+    "taskids": [
+      "0x8a8249400c995425ac80afc656c38dae6024d90a4e030836487ea7a8462cc8b0"
+    ],
+    "txHash": "0x9636f30b19073403cd8d7a25a19935f86f083d7bd46af52398ec5637bca07a3d",
+    "date": "2026-02-07T06:00:34.902Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0xa0a4b9051c29e78b2152b7e490b74d852e22c6be9821a0d5a757c21375658564",
+    "taskids": [
+      "0x668fadb76530adf2a6b17d1740ea20187d7f783d727ef75e61f0e6856503901b"
+    ],
+    "txHash": "0x7f409b659fd7cd7e22b006a3dcc25b26ba3b173c67cb307037276737f6da28ae",
+    "date": "2026-02-06T18:35:26.543Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0xbee709c4a6a66f65d0334c149c6ad8b3e27b6004556fbb42177d51643ee27f5c",
+    "taskids": [
+      "0x6c7fc3014f88704656ed78e6349bdfdf7ca3107bdbaae685bdc056aac1c47a6f"
+    ],
+    "txHash": "0x80ba9c0797686e51295da8730b37ee0b20a8d8d12dd6c6fdea7d6b0240838689",
+    "date": "2026-02-06T17:40:41.993Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x6dddddec769665bf38616e3ec89a618fff8962d2b8054a2b4c69464052ffac5b",
+    "taskids": [
+      "0xfecdfd7c2ad0d6e3f5ff64cb05faf09b7dfa384d8851c735d7b710d698a31c09"
+    ],
+    "txHash": "0xbfd52378e721965d1cdb48fe67a86e7d6f9103c2177f5396980a064193cd69f7",
+    "date": "2026-02-06T17:26:30.016Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x51ba315bc87a8fd3eea381335019fdfde68f8d9bcd0f77b146aaa8fbbcf5e706",
+    "taskids": [
+      "0xc135de39bdb8f5b5699bd7c582d7c98358292f15210d8e7af99c81899bc02f02"
+    ],
+    "txHash": "0x29dc52a9e5e11f0c57330440321238d304ec162c64f2f2f94940bb0493bf4da8",
+    "date": "2026-02-05T16:37:16.447Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x719f26bdc2ece5374a89fece25ad0035450920c8bafb9f2cd87a69f1cbd6cc4e",
+    "taskids": [
+      "0x3358230d9512786de2ca883548ea8a01828e4637496e5f1e506da14aa8b0b495"
+    ],
+    "txHash": "0x29ea402f71ece7641e8812d34f7ba2bbb2e433d3b352f0ce9030cc2caba05b3f",
+    "date": "2026-02-04T15:36:15.650Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0xc618af7f4b6508065c3fa1675ed13f8a1675f7cf4455d4837441a29bc84271eb",
+    "taskids": [
+      "0x81826aa372a2ef7951104924f587c08194beaf59fba13c0e8ef3ea734c2ae9c6"
+    ],
+    "txHash": "0x331db9733f43e676b1910500f871258c1daf9e683295463e7a6f62e2fc90ada3",
+    "date": "2026-02-04T11:51:25.931Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0x379290622b9fb7622d8d0e0103c888ccf2e9da8382fb6b3c4fce9bb5e060162a",
+    "taskids": [
+      "0x3157bd29e51000fa4535a53f3f8d6c1aa9699f274361f94e7ff312af62deb010"
+    ],
+    "txHash": "0x5d86ac2bc6ab0149f07cc1e627daa5dccf0a42aa80d65431d6fc85c5509e70dc",
+    "date": "2026-02-04T10:44:27.723Z"
+  },
+  {
+    "app": "0x8BDA493aF230369eD36D29c17E9EB7ed171aCD55",
+    "dealid": "0xf4a2e42f82233db45d398b82d8b25634eee9e0241acaf8f48581f06820ff0c49",
+    "taskids": [
+      "0xba58cf1a18c3c444a2c6d2992b00f00c890ec196c69fb12504bcb3dbe5979fb3"
+    ],
+    "txHash": "0x7914fbcc865bf18c47dc42a5493c106bd5e624556c003ea2fd2d80ae6d05482a",
+    "date": "2026-02-04T09:59:23.055Z"
+  }
+]

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import type { GrantedAccess } from "@iexec/dataprotector";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import type { IExecDataProtectorCore } from "@iexec/dataprotector";
 
 const DEFAULT_IAPP_ADDRESS =
@@ -28,29 +28,31 @@ export default function GrantAccessPanel({
   const [numberOfAccess, setNumberOfAccess] = useState(1);
   const [isGranting, setIsGranting] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
-  const [grantResult, setGrantResult] = useState<GrantedAccess | null>(null);
   const [accessList, setAccessList] = useState<AccessRecord[]>([]);
-  const [error, setError] = useState("");
 
   const isZeroAddr = (addr: string) =>
     addr === "0x0000000000000000000000000000000000000000";
 
+  // Auto-fetch grants from chain on mount
+  useEffect(() => {
+    fetchAccessList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [protectedDataAddress]);
+
   const handleGrant = async () => {
     if (!userAddress) {
-      setError("Enter the wallet address of the user you want to grant access to.");
+      toast.error("Enter the wallet address of the user you want to grant access to.");
       return;
     }
 
     if (!appAddress || isZeroAddr(appAddress)) {
-      setError(
-        "An authorized iApp address is required. The zero address (any app) is not allowed by iExec. Set NEXT_PUBLIC_SCORING_IAPP_ADDRESS in .env.local or enter one manually."
+      toast.error(
+        "An authorized iApp address is required. Set NEXT_PUBLIC_SCORING_IAPP_ADDRESS in .env.local or enter one manually."
       );
       return;
     }
 
     setIsGranting(true);
-    setError("");
-    setGrantResult(null);
 
     try {
       const result = await dataProtectorCore.grantAccess({
@@ -61,13 +63,13 @@ export default function GrantAccessPanel({
         numberOfAccess,
       });
 
-      setGrantResult(result);
       setUserAddress("");
+      toast.success(`Access granted. Volume: ${result.volume}`);
       // Refresh access list
       fetchAccessList();
     } catch (err) {
       console.error("Grant access error:", err);
-      setError(err instanceof Error ? err.message : "Failed to grant access");
+      toast.error(err instanceof Error ? err.message : "Failed to grant access");
     } finally {
       setIsGranting(false);
     }
@@ -76,27 +78,24 @@ export default function GrantAccessPanel({
   const fetchAccessList = async () => {
     setIsFetching(true);
     try {
-      const grants = await dataProtectorCore.getGrantedAccess({
+      const response = await dataProtectorCore.getGrantedAccess({
         protectedData: protectedDataAddress,
       });
 
-      const records: AccessRecord[] = (
-        grants as unknown as Array<{
-          requesterrestrict: string;
-          apprestrict: string;
-          volume: string;
-          datasetprice: string;
-        }>
-      ).map((g) => ({
-        user: g.requesterrestrict,
-        app: g.apprestrict,
-        volume: g.volume,
-        price: g.datasetprice,
-      }));
+      const records: AccessRecord[] = response.grantedAccess.map((g) => {
+        const grant = g as unknown as Record<string, string | number>;
+        return {
+          user: String(grant.requesterrestrict ?? ""),
+          app: String(grant.apprestrict ?? ""),
+          volume: String(grant.volume ?? "0"),
+          price: String(grant.datasetprice ?? "0"),
+        };
+      });
 
       setAccessList(records);
     } catch (err) {
       console.error("Fetch access error:", err);
+      toast.error("Failed to fetch access grants");
     } finally {
       setIsFetching(false);
     }
@@ -174,20 +173,6 @@ export default function GrantAccessPanel({
         </p>
       </div>
 
-      {error && (
-        <div className="p-2 rounded bg-risk-c/10 border border-risk-c/20">
-          <p className="text-xs text-risk-c">{error}</p>
-        </div>
-      )}
-
-      {grantResult && (
-        <div className="p-2 rounded bg-risk-a/10 border border-risk-a/20">
-          <p className="text-xs text-risk-a">
-            Access granted. Volume: {grantResult.volume}
-          </p>
-        </div>
-      )}
-
       {/* View existing grants */}
       <div>
         <div className="flex items-center justify-between mb-2">
@@ -203,9 +188,9 @@ export default function GrantAccessPanel({
           </button>
         </div>
 
-        {accessList.length === 0 ? (
+        {accessList.length === 0 && !isFetching ? (
           <p className="text-xs text-text-muted">
-            No grants fetched yet. Click &quot;Refresh&quot; to load.
+            No access grants found for this protected data.
           </p>
         ) : (
           <div className="space-y-1.5">

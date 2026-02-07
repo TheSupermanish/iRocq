@@ -16,6 +16,9 @@ export async function POST(req: NextRequest) {
     multiaddr,
     amountBracket,
     maturityBucket,
+    verifiedAmount,
+    stripeVerified,
+    stripeInvoiceId,
     status,
   } = body;
 
@@ -36,6 +39,9 @@ export async function POST(req: NextRequest) {
     multiaddr,
     amountBracket,
     maturityBucket,
+    verifiedAmount,
+    stripeVerified,
+    stripeInvoiceId,
     status: status || "draft",
     createdAt: Date.now(),
   });
