@@ -34,6 +34,9 @@ yarn-error.log*
 .env
 .env.local
 
+# iapp secrets (wallet key, dockerhub token)
+iapp/iapp.config.json
+
 # vercel
 .vercel
 
